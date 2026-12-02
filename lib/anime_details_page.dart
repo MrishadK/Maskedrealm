@@ -329,7 +329,6 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.otaku;
-    final size = MediaQuery.of(context).size;
     final isMovie = (_data['type'] ?? 'TV') == 'Movie';
     final title =
         (_data['title_english'] ?? _data['title'] ?? 'Unknown').toString();
@@ -346,25 +345,23 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
         physics: const BouncingScrollPhysics(),
         slivers: [
           SliverAppBar(
-            expandedHeight: size.height * 0.44,
             pinned: true,
             backgroundColor: p.bg,
             surfaceTintColor: Colors.transparent,
+            elevation: 0,
             leading: Padding(
               padding: const EdgeInsets.all(8.0),
               child: GestureDetector(
                 onTap: () => Navigator.pop(context),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.52),
+                    color: p.card,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.2),
-                    ),
+                    border: Border.all(color: p.border),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.arrow_back_rounded,
-                    color: Colors.white,
+                    color: p.textPrimary,
                     size: 20,
                   ),
                 ),
@@ -380,11 +377,9 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.52),
+                        color: p.card,
                         shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.2),
-                        ),
+                        border: Border.all(color: p.border),
                       ),
                       child: Icon(
                         Icons.delete_outline_rounded,
@@ -395,86 +390,99 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage> {
                   ),
                 ),
             ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Hero(
-                    tag: heroTag,
-                    child: OtakuPosterImage(
-                      imageUrl: posterUrl,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: -1,
-                    child: Container(
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: p.bg,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(28),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
 
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: AppTheme.displayFont(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w900,
-                      color: p.textPrimary,
-                      height: 1.15,
-                    ),
-                  ).animate().fadeIn(duration: 250.ms).slideY(begin: 0.1),
-                  const SizedBox(height: 12),
-
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  // Framed 2:3 Hero Poster + Editorial Title Header
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (_globalScore > 0)
-                        _metaTag(
-                          p,
-                          Icons.star_rounded,
-                          p.gold,
-                          _globalScore.toStringAsFixed(1),
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: p.border),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.14),
+                              blurRadius: 18,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
                         ),
-                      if (_seasonYear.isNotEmpty)
-                        _metaTag(
-                          p,
-                          Icons.calendar_today_rounded,
-                          p.textSecondary,
-                          _seasonYear,
+                        child: Hero(
+                          tag: heroTag,
+                          child: OtakuPosterImage(
+                            imageUrl: posterUrl,
+                            width: 126,
+                            height: 186,
+                            borderRadius: BorderRadius.circular(19),
+                            fit: BoxFit.cover,
+                          ),
                         ),
-                      if (_data['type'] != null)
-                        _metaTag(
-                          p,
-                          Icons.movie_filter_rounded,
-                          p.accentSecondary,
-                          _data['type'].toString(),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (_isInLibrary) ...[
+                              OtakuStatusPill(status: _status, compact: true),
+                              const SizedBox(height: 8),
+                            ],
+                            Text(
+                              title,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.displayFont(
+                                fontSize: 21,
+                                fontWeight: FontWeight.w900,
+                                color: p.textPrimary,
+                                height: 1.18,
+                              ),
+                            ).animate().fadeIn(duration: 220.ms),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                if (_globalScore > 0)
+                                  _metaTag(
+                                    p,
+                                    Icons.star_rounded,
+                                    p.gold,
+                                    _globalScore.toStringAsFixed(1),
+                                  ),
+                                if (_seasonYear.isNotEmpty)
+                                  _metaTag(
+                                    p,
+                                    Icons.event_rounded,
+                                    p.textSecondary,
+                                    _seasonYear,
+                                  ),
+                                if (_data['type'] != null)
+                                  _metaTag(
+                                    p,
+                                    Icons.movie_filter_rounded,
+                                    p.accent,
+                                    _data['type'].toString(),
+                                  ),
+                                if (_totalEpisodes > 0)
+                                  _metaTag(
+                                    p,
+                                    Icons.playlist_play_rounded,
+                                    p.accent,
+                                    '$_totalEpisodes eps',
+                                  ),
+                              ],
+                            ),
+                          ],
                         ),
-                      if (_totalEpisodes > 0)
-                        _metaTag(
-                          p,
-                          Icons.playlist_play_rounded,
-                          p.accent,
-                          '$_totalEpisodes eps',
-                        ),
+                      ),
                     ],
                   ),
 
