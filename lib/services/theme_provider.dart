@@ -1,14 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class ThemeProvider with ChangeNotifier {
-  bool isDarkMode = false;
+class ThemeProvider extends ChangeNotifier {
+  static const String _prefKey = 'otakurealm_dark_mode';
 
-  void toggleTheme() {
-    isDarkMode = !isDarkMode;
+  bool _isDarkMode = true;
+
+  bool get isDarkMode => _isDarkMode;
+  ThemeMode get themeMode => _isDarkMode ? ThemeMode.dark : ThemeMode.light;
+
+  Future<void> loadTheme() async {
+    final prefs = await SharedPreferences.getInstance();
+    _isDarkMode = prefs.getBool(_prefKey) ?? true;
     notifyListeners();
   }
 
-  ThemeMode get currentTheme => isDarkMode ? ThemeMode.dark : ThemeMode.light;
+  Future<void> toggleTheme() async {
+    await setDarkMode(!_isDarkMode);
+  }
 
-  get themeMode => null;
+  Future<void> setDarkMode(bool dark) async {
+    if (_isDarkMode == dark) return;
+    _isDarkMode = dark;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefKey, dark);
+  }
 }

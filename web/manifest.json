@@ -1,6 +1,6 @@
 {
-    "name": "maskedrealm",
-    "short_name": "maskedrealm",
+    "name": "otakurealm",
+    "short_name": "otakurealm",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

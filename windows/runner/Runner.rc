@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "maskedrealm" "\0"
+            VALUE "FileDescription", "otakurealm" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "maskedrealm" "\0"
+            VALUE "InternalName", "otakurealm" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2025 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "maskedrealm.exe" "\0"
-            VALUE "ProductName", "maskedrealm" "\0"
+            VALUE "OriginalFilename", "otakurealm.exe" "\0"
+            VALUE "ProductName", "otakurealm" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

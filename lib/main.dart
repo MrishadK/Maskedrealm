@@ -1,245 +1,245 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'app_open_ad_manager.dart';
+import 'login_page.dart';
+import 'main_nav.dart';
+import 'providers/home_provider.dart';
+import 'providers/vault_provider.dart';
 import 'services/theme_provider.dart';
-import 'dashboard.dart';
-import 'auth_page.dart';
-import 'register_page.dart';
+import 'theme/app_theme.dart';
 
-class AdManager {
-  // Ad unit IDs
-  static const String appOpenAdUnitId =
-      'ca-app-pub-8355736208842576/5376859843';
-  static const String bannerAdUnitId = 'ca-app-pub-8355736208842576/1964374232';
+const String supabaseUrl = 'https://bhnvknbfimtalosfczcf.supabase.co';
+const String supabaseAnonKey =
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJobnZrbmJmaW10YWxvc2ZjemNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDU2NDY5MTEsImV4cCI6MjA2MTIyMjkxMX0.VnqpdKHjYBzXR1qMJ_H7ACOtxVhCdZBQATYTcp9u-OA';
 
-  // App Open Ad
-  AppOpenAd? _appOpenAd;
-  bool _isShowingAd = false;
-  bool _isPremiumUser = false;
+final supabase = Supabase.instance.client;
 
-  // Banner Ad
-  BannerAd? _bannerAd;
-  bool _isBannerAdLoaded = false;
-
-  // Check premium status from Supabase
-  Future<void> _checkPremiumStatus() async {
-    final userId = Supabase.instance.client.auth.currentUser?.id;
-    if (userId != null) {
-      try {
-        final response = await Supabase.instance.client
-            .from('profiles')
-            .select('is_premium')
-            .eq('id', userId)
-            .single();
-        _isPremiumUser = response['is_premium'] ?? false;
-      } catch (e) {
-        _isPremiumUser = false;
-      }
-    }
-  }
-
-  // Load the app open ad
-  Future<void> loadAppOpenAd() async {
-    await _checkPremiumStatus();
-
-    if (!_isPremiumUser) {
-      await AppOpenAd.load(
-        adUnitId: appOpenAdUnitId,
-        request: const AdRequest(),
-        adLoadCallback: AppOpenAdLoadCallback(
-          onAdLoaded: (ad) {
-            _appOpenAd = ad;
-          },
-          onAdFailedToLoad: (error) {
-            print('Failed to load app open ad: ${error.message}');
-            _appOpenAd = null;
-            Future.delayed(const Duration(seconds: 30), loadAppOpenAd);
-          },
-        ),
-      );
-    }
-  }
-
-  // Show the app open ad if available
-  void showAppOpenAdIfAvailable() {
-    if (_isShowingAd || _isPremiumUser || _appOpenAd == null) return;
-
-    _appOpenAd!.fullScreenContentCallback = FullScreenContentCallback(
-      onAdShowedFullScreenContent: (ad) => _isShowingAd = true,
-      onAdFailedToShowFullScreenContent: (ad, error) {
-        print('Failed to show app open ad: ${error.message}');
-        _isShowingAd = false;
-        ad.dispose();
-        _appOpenAd = null;
-        loadAppOpenAd();
-      },
-      onAdDismissedFullScreenContent: (ad) {
-        _isShowingAd = false;
-        ad.dispose();
-        _appOpenAd = null;
-        loadAppOpenAd();
-      },
-    );
-
-    _appOpenAd!.show();
-  }
-
-  // Load banner ad
-  Future<void> loadBannerAd(AdSize size) async {
-    await _checkPremiumStatus();
-
-    if (_isPremiumUser) {
-      _bannerAd?.dispose();
-      _bannerAd = null;
-      return;
-    }
-
-    _bannerAd = BannerAd(
-      adUnitId: bannerAdUnitId,
-      request: const AdRequest(),
-      size: size,
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          print('Banner ad loaded.');
-          _isBannerAdLoaded = true;
-        },
-        onAdFailedToLoad: (ad, error) {
-          print('Banner ad failed to load: $error');
-          _isBannerAdLoaded = false;
-          ad.dispose();
-          _bannerAd = null;
-          Future.delayed(const Duration(seconds: 30), () => loadBannerAd(size));
-        },
-      ),
-    );
-
-    await _bannerAd!.load();
-  }
-
-  // Get banner ad widget
-  Widget getBannerAdWidget() {
-    if (_isPremiumUser || _bannerAd == null || !_isBannerAdLoaded) {
-      return Container();
-    }
-    return SizedBox(
-      width: _bannerAd!.size.width.toDouble(),
-      height: _bannerAd!.size.height.toDouble(),
-      child: AdWidget(ad: _bannerAd!),
-    );
-  }
-
-  // Update premium status
-  Future<void> updatePremiumStatus(bool isPremium) async {
-    _isPremiumUser = isPremium;
-    if (isPremium) {
-      _appOpenAd?.dispose();
-      _appOpenAd = null;
-      _bannerAd?.dispose();
-      _bannerAd = null;
-    } else {
-      await loadAppOpenAd();
-    }
-  }
-
-  void dispose() {
-    _appOpenAd?.dispose();
-    _bannerAd?.dispose();
-  }
-}
-
-final AdManager adManager = AdManager();
-
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await dotenv.load(fileName: '.env');
 
-  // Initialize Mobile Ads
-  await MobileAds.instance.initialize();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
-  // Initialize Supabase
+  await AdManager.instance.initialize();
+
   await Supabase.initialize(
-    url: 'https://bhnvknbfimtalosfczcf.supabase.co',
-    anonKey:
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJobnZrbmJmaW10YWxvc2ZjemNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDU2NDY5MTEsImV4cCI6MjA2MTIyMjkxMX0.VnqpdKHjYBzXR1qMJ_H7ACOtxVhCdZBQATYTcp9u-OA',
+    url: supabaseUrl,
+    anonKey: supabaseAnonKey,
     authOptions: const FlutterAuthClientOptions(
       authFlowType: AuthFlowType.pkce,
     ),
   );
 
-  final prefs = await SharedPreferences.getInstance();
-  final rememberMe = prefs.getBool('remember_me') ?? false;
-  final hasSession = Supabase.instance.client.auth.currentSession != null;
+  final themeProvider = ThemeProvider();
+  await themeProvider.loadTheme();
 
-  // Load ads
-  adManager.loadAppOpenAd();
-  adManager.loadBannerAd(AdSize.banner);
-
-  runApp(MyApp(
-    rememberMe: rememberMe,
-    hasSession: hasSession,
-  ));
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: themeProvider),
+        ChangeNotifierProvider(create: (_) => VaultProvider()),
+        ChangeNotifierProvider(create: (_) => HomeProvider()),
+      ],
+      child: const OtakuRealmApp(),
+    ),
+  );
 }
 
-class MyApp extends StatefulWidget {
-  final bool rememberMe;
-  final bool hasSession;
-
-  const MyApp({
-    super.key,
-    required this.rememberMe,
-    required this.hasSession,
-  });
+class OtakuRealmApp extends StatefulWidget {
+  const OtakuRealmApp({super.key});
 
   @override
-  State<MyApp> createState() => _MyAppState();
+  State<OtakuRealmApp> createState() => _OtakuRealmAppState();
 }
 
-class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+class _OtakuRealmAppState extends State<OtakuRealmApp>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AdManager.instance.syncPremiumStatus();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    adManager.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      adManager.showAppOpenAdIfAvailable();
+      AdManager.instance.showAppOpenAdIfAvailable();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => ThemeProvider(),
-      child: Consumer<ThemeProvider>(
-        builder: (context, themeProvider, _) {
-          return MaterialApp(
-            title: 'Masked Realm',
-            debugShowCheckedModeBanner: false,
-            themeMode: themeProvider.themeMode,
-            theme: ThemeData.light(),
-            darkTheme: ThemeData.dark(),
-            initialRoute: (widget.rememberMe && widget.hasSession)
-                ? '/dashboard'
-                : '/login',
-            routes: {
-              '/login': (context) => const AuthPage(),
-              '/dashboard': (context) => const Dashboard(),
-              '/register': (context) => const RegisterPage(),
-            },
-          );
-        },
+    final themeProvider = context.watch<ThemeProvider>();
+    final isDark = themeProvider.isDarkMode;
+
+    final overlayStyle = SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness:
+          isDark ? Brightness.light : Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
+    );
+    SystemChrome.setSystemUIOverlayStyle(overlayStyle);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayStyle,
+      child: MaterialApp(
+        title: 'OtakuRealm',
+        debugShowCheckedModeBanner: false,
+        themeMode: themeProvider.themeMode,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        home: const SplashScreen(),
       ),
+    );
+  }
+}
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _boot();
+  }
+
+  Future<void> _boot() async {
+    AdManager.instance.loadAppOpenAd();
+    await Future.delayed(const Duration(milliseconds: 1050));
+    if (!mounted) return;
+    AdManager.instance.showAppOpenAdIfAvailable();
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 450),
+        pageBuilder: (_, __, ___) => const AuthGate(),
+        transitionsBuilder: (_, animation, __, child) => FadeTransition(
+          opacity: animation,
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.otaku;
+
+    return Scaffold(
+      backgroundColor: p.bg,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 78,
+              height: 78,
+              decoration: BoxDecoration(
+                color: p.accent,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: p.accent.withValues(alpha: 0.28),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.auto_awesome_rounded,
+                color: Colors.white,
+                size: 36,
+              ),
+            )
+                .animate()
+                .scale(
+                  begin: const Offset(0.7, 0.7),
+                  duration: 450.ms,
+                  curve: Curves.easeOutBack,
+                )
+                .fadeIn(duration: 350.ms),
+            const SizedBox(height: 24),
+            Text(
+              'OTAKUREALM',
+              style: AppTheme.editorialFont(
+                fontSize: 28,
+                fontWeight: FontWeight.w900,
+                color: p.textPrimary,
+                letterSpacing: 7,
+              ),
+            )
+                .animate()
+                .fadeIn(delay: 150.ms, duration: 400.ms)
+                .slideY(begin: 0.2, end: 0),
+            const SizedBox(height: 8),
+            Text(
+              'CURATE · TRACK · PLAY',
+              style: AppTheme.bodyFont(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: p.textMuted,
+                letterSpacing: 3.5,
+              ),
+            ).animate().fadeIn(delay: 280.ms, duration: 400.ms),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.otaku;
+    final currentSession = supabase.auth.currentSession;
+
+    return StreamBuilder<AuthState>(
+      stream: supabase.auth.onAuthStateChange,
+      initialData: currentSession != null
+          ? AuthState(AuthChangeEvent.initialSession, currentSession)
+          : null,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            snapshot.data == null) {
+          return Scaffold(
+            backgroundColor: p.bg,
+            body: Center(
+              child: CircularProgressIndicator(
+                color: p.accent,
+                strokeWidth: 2.5,
+              ),
+            ),
+          );
+        }
+
+        final session = snapshot.data?.session;
+        if (session != null) {
+          return const MainNav();
+        }
+        return const LoginPage();
+      },
     );
   }
 }

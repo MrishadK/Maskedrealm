@@ -1,80 +1,117 @@
-// ignore: unused_import
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:maskedrealm/supabase_client.dart';
+import 'package:otakurealm/supabase_client.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AdManager {
-  // Ad unit IDs
-  static const String appOpenAdUnitId =
-      'ca-app-pub-8355736208842576/5376859843';
-  static const String bannerAdUnitId = 'ca-app-pub-8355736208842576/1964374232';
+  static final AdManager instance = AdManager._internal();
+  factory AdManager() => instance;
+  AdManager._internal();
 
-  // App Open Ad
+  static const String _prodAppOpenAdId =
+      'ca-app-pub-8355736208842576/5376859843';
+  static const String _testAppOpenId =
+      'ca-app-pub-3940256099942544/9257395921';
+
+  static bool get isMobileAdsSupported =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  String get appOpenAdUnitId => kReleaseMode ? _prodAppOpenAdId : _testAppOpenId;
+
   AppOpenAd? _appOpenAd;
   bool _isShowingAd = false;
   bool _isPremiumUser = false;
+  DateTime? _appOpenLoadTime;
 
-  // Banner Ad
+  bool get isPremiumUser => _isPremiumUser;
 
-  // Check premium status from Supabase
-  Future<void> _checkPremiumStatus() async {
+  Future<void> initialize() async {
+    await _loadPremiumStatusLocal();
+    if (!isMobileAdsSupported) return;
+    try {
+      await MobileAds.instance.initialize();
+      loadAppOpenAd();
+    } catch (e) {
+      debugPrint('AdManager: MobileAds init skipped: $e');
+    }
+  }
+
+  Future<void> _loadPremiumStatusLocal() async {
+    final prefs = await SharedPreferences.getInstance();
+    _isPremiumUser = prefs.getBool('is_premium') ?? false;
+  }
+
+  Future<void> syncPremiumStatus() async {
     final userId = SupabaseService.client.auth.currentUser?.id;
-    if (userId != null) {
-      try {
-        final response = await SupabaseService.client
-            .from('profiles')
-            .select('is_premium')
-            .eq('id', userId)
-            .single();
-        _isPremiumUser = response['is_premium'] ?? false;
-      } catch (e) {
-        _isPremiumUser = false;
+    if (userId == null) return;
+
+    try {
+      final response = await SupabaseService.client
+          .from('profiles')
+          .select('is_premium')
+          .eq('id', userId)
+          .maybeSingle();
+
+      final bool status = response?['is_premium'] ?? false;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('is_premium', status);
+
+      _isPremiumUser = status;
+      if (_isPremiumUser) {
+        _appOpenAd?.dispose();
+        _appOpenAd = null;
       }
+    } catch (e) {
+      debugPrint('AdManager: Error syncing premium status: $e');
     }
   }
 
-  // Load the app open ad
-  Future<void> loadAppOpenAd() async {
-    await _checkPremiumStatus();
+  void loadAppOpenAd() {
+    if (!isMobileAdsSupported || _isPremiumUser || isAdAvailable) return;
 
-    // Only load ad if user is not premium
-    if (!_isPremiumUser) {
-      await AppOpenAd.load(
-        adUnitId: appOpenAdUnitId,
-        request: const AdRequest(),
-        adLoadCallback: AppOpenAdLoadCallback(
-          onAdLoaded: (ad) {
-            _appOpenAd = ad;
-          },
-          onAdFailedToLoad: (error) {
-            print('Failed to load app open ad: ${error.message}');
-            _appOpenAd = null;
-            // Retry after 30 seconds
-            Future.delayed(const Duration(seconds: 30), loadAppOpenAd);
-          },
-        ),
-      );
-    }
+    AppOpenAd.load(
+      adUnitId: appOpenAdUnitId,
+      request: const AdRequest(),
+      adLoadCallback: AppOpenAdLoadCallback(
+        onAdLoaded: (ad) {
+          _appOpenAd = ad;
+          _appOpenLoadTime = DateTime.now();
+        },
+        onAdFailedToLoad: (error) {
+          debugPrint('AdManager: App Open Ad failed to load: $error');
+        },
+      ),
+    );
   }
 
-  // Show the app open ad if available
+  bool get isAdAvailable => _appOpenAd != null && _isAdNotExpired;
+
+  bool get _isAdNotExpired {
+    if (_appOpenLoadTime == null) return false;
+    return DateTime.now().difference(_appOpenLoadTime!) <
+        const Duration(hours: 4);
+  }
+
   void showAppOpenAdIfAvailable() {
-    if (_isShowingAd || _isPremiumUser || _appOpenAd == null) {
+    if (!isMobileAdsSupported ||
+        !isAdAvailable ||
+        _isShowingAd ||
+        _isPremiumUser) {
+      if (isMobileAdsSupported && !isAdAvailable) loadAppOpenAd();
       return;
     }
 
     _appOpenAd!.fullScreenContentCallback = FullScreenContentCallback(
-      onAdShowedFullScreenContent: (ad) {
-        _isShowingAd = true;
-      },
-      onAdFailedToShowFullScreenContent: (ad, error) {
-        print('Failed to show app open ad: ${error.message}');
+      onAdShowedFullScreenContent: (ad) => _isShowingAd = true,
+      onAdDismissedFullScreenContent: (ad) {
         _isShowingAd = false;
         ad.dispose();
         _appOpenAd = null;
         loadAppOpenAd();
       },
-      onAdDismissedFullScreenContent: (ad) {
+      onAdFailedToShowFullScreenContent: (ad, error) {
         _isShowingAd = false;
         ad.dispose();
         _appOpenAd = null;
@@ -83,23 +120,5 @@ class AdManager {
     );
 
     _appOpenAd!.show();
-  }
-
-  // Update premium status
-  Future<void> updatePremiumStatus(bool isPremium) async {
-    _isPremiumUser = isPremium;
-    if (isPremium) {
-      if (_appOpenAd != null) {
-        _appOpenAd!.dispose();
-        _appOpenAd = null;
-      }
-    } else {
-      await loadAppOpenAd();
-    }
-  }
-
-  // Dispose all ads
-  void dispose() {
-    _appOpenAd?.dispose();
   }
 }
