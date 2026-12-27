@@ -1,4 +1,4 @@
-# OtakuRealm
+# Anime Collection Tracker
 
 A sleek Flutter anime discovery, personal collection tracker, and arcade minigames application built with **Obsidian Dark** & **Washi Light** themes, cloud-synced watchlists via **Supabase**, and live anime metadata powered by **AniList GraphQL** (with **Jikan v4** fallback).
 
