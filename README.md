@@ -1,67 +1,89 @@
 # Anime Collection Tracker
 
-A sleek Flutter anime discovery, personal collection tracker, and arcade minigames application built with **Obsidian Dark** & **Washi Light** themes, cloud-synced watchlists via **Supabase**, and live anime metadata powered by **AniList GraphQL** (with **Jikan v4** fallback).
+![Flutter](https://img.shields.io/badge/Flutter-SDK%20%5E3.8.1-02569B?logo=flutter&logoColor=white) ![Supabase](https://img.shields.io/badge/backend-Supabase-3FCF8E?logo=supabase&logoColor=white) ![AniList](https://img.shields.io/badge/data-AniList%20GraphQL-02A9FF?logo=anilist&logoColor=white)
 
----
+**Discover anime, track your collection and play arcade minigames in one Flutter app.**
+
+Watchlists sync to the cloud through Supabase, and live metadata comes from AniList, with Jikan v4 as a fallback. Switch between the **Obsidian Dark** and **Washi Light** themes, both with a Crimson `#E11D48` accent.
+
+[Screenshots](#screenshots) · [Features](#features) · [Tech Stack](#tech-stack) · [Getting Started](#getting-started) · [Project Structure](#project-structure)
 
 ## Screenshots
 
-### Discover (Dark & Light) · My Vault · Details
-
-| Discover (Obsidian Dark) | Discover (Washi Light) | My Vault | Anime Details |
+| Discover (Dark) | Discover (Light) | My Vault | Anime Details |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/discover_dark.png" width="210" alt="Discover Dark Mode" /> | <img src="docs/screenshots/discover_light.png" width="210" alt="Discover Light Mode" /> | <img src="docs/screenshots/vault.png" width="210" alt="My Vault" /> | <img src="docs/screenshots/details.png" width="210" alt="Anime Details" /> |
+| <img src="docs/screenshots/discover_dark.png" width="210" alt="Discover in dark mode" /> | <img src="docs/screenshots/discover_light.png" width="210" alt="Discover in light mode" /> | <img src="docs/screenshots/vault.png" width="210" alt="My Vault" /> | <img src="docs/screenshots/details.png" width="210" alt="Anime details" /> |
 
-### Arcade · Curse Purge · Profile Passport
-
-| Arcade Hub | Curse Purge (60fps) | Profile & Analytics |
+| Arcade Hub | Curse Purge | Profile & Analytics |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/arcade.png" width="220" alt="Arcade Hub" /> | <img src="docs/screenshots/curse_purge.png" width="220" alt="Curse Purge Game" /> | <img src="docs/screenshots/profile.png" width="220" alt="Profile Passport" /> |
-
----
+| <img src="docs/screenshots/arcade.png" width="210" alt="Arcade hub" /> | <img src="docs/screenshots/curse_purge.png" width="210" alt="Curse Purge game" /> | <img src="docs/screenshots/profile.png" width="210" alt="Profile passport" /> |
 
 ## Features
 
-### Discover & Search
-- **Hero Spotlight Carousel**: Featured airing shows with instant `+ Vault` / `In Vault` indicators.
-- **Curated Shelves**: *Top Airing*, *This Season*, *Coming Soon*, and *Hall of Fame* populated via AniList GraphQL with Jikan v4 fallback and disk/memory SWR caching.
-- **Genre Explorer & Format Search**: Instant filtering across 14 genres (`Action`, `Fantasy`, `Romance`, `Sci-Fi`, `Slice of Life`, etc.) and search filters (`All`, `TV`, `Movie`, `OVA`).
+### 🔍 Discover & Search
+- **Hero spotlight:** Featured airing shows with `+ Vault` and `In Vault` indicators.
+- **Curated shelves:** *Top Airing*, *This Season*, *Coming Soon* and *Hall of Fame*, with disk and memory SWR caching.
+- **Filters:** Browse 14 genres and search by format (`All`, `TV`, `Movie`, `OVA`).
 
-### My Vault (Cloud Collection)
-- **Optimistic Supabase Sync**: Changes update immediately in UI state (`VaultProvider`) while persisting to Supabase.
-- **One-Tap Progress**: Increment episodes directly from Vault cards (`+1 Ep`), auto-completing when reaching known episode counts.
-- **List & Grid Views**: Toggle between compact poster grid and detailed progress cards, filter by status (`Watching`, `Waiting`, `Completed`, `Planned`, `Dropped`) and genre, and sort by Recent, Title, Rating, or Episodes.
-- **For You Curator**: Personalized recommendations generated from your Vault ratings and favorite genres.
+### 🗄️ My Vault
+- **Optimistic sync:** The UI updates immediately while changes save to Supabase.
+- **One-tap progress:** `+1 Ep` from any card, auto-completing at the final known episode.
+- **Flexible views:** List or grid, filtered by status and genre, sorted by Recent, Title, Rating or Episodes.
+- **For You:** Recommendations based on your ratings and favorite genres.
 
-### Anime Details & Tracking Studio
-- **Tracking Studio**: Interactive status pills, 5-star rating selector, Season & Episode steppers, and progress bar with debounced auto-save.
-- **Rich Metadata**: Expandable synopsis, studio/source/duration/MAL rank metadata, Cast & Characters strip, and Similar Anime shelf.
+### 🎬 Anime Details
+- **Tracking Studio:** Status pills, 5-star rating, season and episode steppers, progress bar and debounced auto-save.
+- **Rich metadata:** Synopsis, studio, source, duration, MAL rank, characters and similar anime.
 
-### Arcade (4 Minigames + XP Ranks)
-- **Curse Purge**: 60fps `Ticker` + `CustomPainter` katana slash arena with ribbon trails, particle bursts, combo multipliers, and Domain Fever (`x2`).
-- **Who Am I?**: 10-round character identification trial with animated countdown ring, streak bonuses, and a `50/50` lifeline.
-- **Title Scramble**: Multi-word anime title puzzle with tap-to-remove letter slots, Shuffle, Clear, and `-5` Hint.
-- **Plot Detective**: Synopsis-based genre deduction with Studio/Era clues and post-answer poster reveal.
+### 🕹️ Arcade
 
-### Profile Passport & Themes
-- **Otaku Passport**: Dynamic level & rank progression based on episodes watched plus cumulative Arcade XP.
-- **Analytics**: KPI overview, stacked Vault status bar, interactive `fl_chart` genre donut chart, and recently added strip.
-- **Dual Theme**: Instant toggle between **Obsidian Dark** and **Washi Light** with a single solid `#E11D48` Crimson accent.
+| Game | Challenge |
+|---|---|
+| **Curse Purge** | 60fps katana slashing with combos and Domain Fever (`x2`) |
+| **Who Am I?** | 10-round character quiz with a timer, streaks and `50/50` |
+| **Title Scramble** | Rebuild anime titles, with Shuffle, Clear and Hint |
+| **Plot Detective** | Guess the genre from a synopsis and studio/era clues |
 
----
+### 🪪 Profile Passport
+- **Ranks:** Level up from episodes watched and Arcade XP.
+- **Analytics:** KPIs, status breakdown, genre donut chart and recent additions.
 
 ## Tech Stack
 
-- **Framework**: Flutter (`sdk: ^3.8.1`)
-- **State Management**: `provider` (`HomeProvider`, `VaultProvider`, `ThemeProvider`)
-- **Backend & Auth**: `supabase_flutter` + `google_sign_in` (PKCE flow)
-- **Anime Data**: AniList GraphQL (`graphql.anilist.co`) + Jikan v4 REST (`api.jikan.moe/v4`)
-- **UI & Charts**: `google_fonts`, `flutter_animate`, `cached_network_image`, `flutter_staggered_grid_view`, `fl_chart`, `shimmer`
-- **Monetization**: `google_mobile_ads` (App Open & Native Ads, auto-disabled for premium profiles)
+| Layer | Tools |
+|---|---|
+| **Framework** | Flutter (`sdk: ^3.8.1`) |
+| **State** | `provider` |
+| **Backend & auth** | `supabase_flutter`, `google_sign_in` (PKCE) |
+| **Anime data** | AniList GraphQL, Jikan v4 REST |
+| **UI & charts** | `google_fonts`, `flutter_animate`, `cached_network_image`, `flutter_staggered_grid_view`, `fl_chart`, `shimmer` |
+| **Ads** | `google_mobile_ads` (App Open and Native, off for premium profiles) |
 
----
+## Getting Started
+
+```bash
+# 1. Clone
+git clone https://github.com/MrishadK/Maskedrealm.git
+cd Maskedrealm
+
+# 2. Configure: add your Google OAuth Web Client ID to .env
+cp .env.example .env
+
+# 3. Install
+flutter pub get
+
+# 4. Check and test
+flutter analyze
+flutter test
+
+# 5. Run on a device or emulator
+flutter run
+```
 
 ## Project Structure
+
+<details>
+<summary>View the <code>lib/</code> tree</summary>
 
 ```text
 lib/
@@ -95,34 +117,4 @@ lib/
     └── genre_guesser_game.dart   # Plot Detective synopsis quiz
 ```
 
----
-
-## Getting Started
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/MrishadK/Maskedrealm.git
-   cd Maskedrealm
-   ```
-
-2. **Configure environment variables**
-   Copy `.env.example` to `.env` and fill in your Google OAuth Web Client ID:
-   ```bash
-   cp .env.example .env
-   ```
-
-3. **Install dependencies**
-   ```bash
-   flutter pub get
-   ```
-
-4. **Run static checks & tests**
-   ```bash
-   flutter analyze
-   flutter test
-   ```
-
-5. **Run on device or emulator**
-   ```bash
-   flutter run
-   ```
+</details>
